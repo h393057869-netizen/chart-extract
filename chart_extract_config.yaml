@@ -7,21 +7,27 @@ image:
 preprocessing:
   hough:
     param1: 100
-    param2: 30
+    param2: 80
     min_radius: 300
     max_radius: 1200
+    center_max_deviation: 0.4  # max fraction of image size from center
   crop_margin: 1.2  # diameter multiplier
 
 planet_dots:
-  min_radius: 6
-  max_radius: 18
+  min_radius: 2
+  max_radius: 12
+  min_contour_area: 3
   # HSV ranges for planet marker dot colors
+  # OpenCV H: 0-179 (half-circle). S,V: 0-255.
+  # Dots are tiny bright-saturation pixels on near-black background.
   hsv_ranges:
-    - [0, 50, 50, 180, 255, 255]    # red-orange
-    - [30, 50, 50, 90, 255, 255]    # yellow-green
-    - [90, 50, 50, 150, 255, 255]   # green-cyan
-    - [100, 50, 50, 140, 255, 255]  # blue
-    - [140, 50, 50, 170, 255, 255]  # purple
+    - [0, 100, 20, 10, 255, 255]    # red (wraps at 0)
+    - [170, 100, 20, 179, 255, 255]  # red (wraps at 180)
+    - [20, 100, 20, 40, 255, 255]    # yellow-orange
+    - [40, 80, 20, 80, 255, 255]     # green
+    - [80, 80, 20, 110, 255, 255]    # cyan-blue
+    - [110, 80, 20, 140, 255, 255]   # blue-purple
+    - [140, 80, 20, 170, 255, 255]   # purple-magenta
 
 label_zones:
   planet:
