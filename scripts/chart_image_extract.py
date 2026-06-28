@@ -32,8 +32,6 @@ from chart_ocr import (
     vlm_fallback_missing,
 )
 from astro_calc import (
-    SIGN_NAMES_CN,
-    SHORT_TO_FULL,
     PLANET_NAMES_CN,
     longitude_to_sign_degree,
     calculate_aspects,
@@ -58,7 +56,7 @@ AXIS_OFFSETS = {
 def match_labels_to_dots(
     planet_labels: list[dict],
     planet_dots: list[dict],
-    info: dict,
+    info: dict | None = None,  # reserved: chart geometry metadata
     max_dist: int = 40,
 ) -> dict[str, dict]:
     """Match planet text labels to detected marker dots.
@@ -150,7 +148,7 @@ def extract_chart(image_path: str, case_name: str = "未命名") -> str:
               f"Missing: {missing_planets}")
         # Attempt VLM fallback for missing planets
         try:
-            vlm_results = vlm_fallback_missing(img, info, list(missing_planets))
+            vlm_results = vlm_fallback_missing(img, list(missing_planets), info)
             if vlm_results:
                 for planet_cn, vlm_data in vlm_results.items():
                     if planet_cn not in matched:
