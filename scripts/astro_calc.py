@@ -4,26 +4,6 @@ Pure logic module: no image dependencies.
 Uses the same aspect definitions and zodiac mapping as zx-calc-benming.
 """
 
-import yaml
-import os
-
-
-# Load config lazily
-_config = None
-
-
-def _load_config():
-    global _config
-    if _config is None:
-        config_path = os.path.join(
-            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-            "chart_extract_config.yaml"
-        )
-        with open(config_path) as f:
-            _config = yaml.safe_load(f)
-    return _config
-
-
 SIGN_NAMES_CN = [
     "白羊", "金牛", "双子", "巨蟹", "狮子", "处女",
     "天秤", "天蝎", "射手", "摩羯", "水瓶", "双鱼",
