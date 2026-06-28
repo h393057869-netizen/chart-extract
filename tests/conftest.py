@@ -39,16 +39,16 @@ def sample_planet_longitudes():
 
 @pytest.fixture
 def sample_planet_rows():
-    """Expected planet table rows format."""
+    """Expected planet table rows format — keys match assemble_markdown input schema."""
     return [
-        {"name": "太阳", "sign_degree": "天蝎 `13°30'`", "house": "5宫", "retrograde": ""},
-        {"name": "月亮", "sign_degree": "天蝎 `8°12'`", "house": "5宫", "retrograde": ""},
-        {"name": "水星", "sign_degree": "天蝎 `27°00'`", "house": "6宫", "retrograde": ""},
-        {"name": "金星", "sign_degree": "处女 `24°18'`", "house": "4宫", "retrograde": ""},
-        {"name": "火星", "sign_degree": "射手 `5°48'`", "house": "6宫", "retrograde": ""},
-        {"name": "木星", "sign_degree": "巨蟹 `5°12'`", "house": "1宫", "retrograde": ""},
-        {"name": "土星", "sign_degree": "水瓶 `20°06'`", "house": "8宫", "retrograde": ""},
-        {"name": "天王星", "sign_degree": "天秤 `10°30'`", "house": "3宫", "retrograde": ""},
-        {"name": "海王星", "sign_degree": "射手 `12°18'`", "house": "6宫", "retrograde": ""},
-        {"name": "冥王星", "sign_degree": "天蝎 `8°48'`", "house": "5宫", "retrograde": ""},
+        {"name": "太阳", "sign_cn": "天蝎", "degree": 13.5, "house": 5, "retrograde": ""},
+        {"name": "月亮", "sign_cn": "天蝎", "degree": 8.2, "house": 5, "retrograde": ""},
+        {"name": "水星", "sign_cn": "天蝎", "degree": 27.0, "house": 6, "retrograde": ""},
+        {"name": "金星", "sign_cn": "处女", "degree": 24.3, "house": 4, "retrograde": ""},
+        {"name": "火星", "sign_cn": "射手", "degree": 5.8, "house": 6, "retrograde": ""},
+        {"name": "木星", "sign_cn": "巨蟹", "degree": 5.2, "house": 1, "retrograde": ""},
+        {"name": "土星", "sign_cn": "水瓶", "degree": 20.1, "house": 8, "retrograde": ""},
+        {"name": "天王星", "sign_cn": "天秤", "degree": 10.5, "house": 3, "retrograde": ""},
+        {"name": "海王星", "sign_cn": "射手", "degree": 12.3, "house": 6, "retrograde": ""},
+        {"name": "冥王星", "sign_cn": "天蝎", "degree": 8.8, "house": 5, "retrograde": ""},
     ]
