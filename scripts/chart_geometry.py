@@ -249,16 +249,17 @@ def calibrate_zodiac_ring(
         # Pixel angle of this label
         pixel_angle = math.degrees(math.atan2(ly - cy, lx - cx)) % 360
 
-        # offset = pixel_angle - expected_ecliptic_angle
-        # But ecliptic goes CCW while pixel goes CW, so:
-        # ecliptic_angle = (pixel_angle - offset + 360) % 360
-        # -> offset = (pixel_angle - expected_angle + 360) % 360
-        offset = (pixel_angle - expected_angle + 360) % 360
+        # ecliptic_angle = (360 - pixel_angle + offset) % 360
+        # Solve for offset when ecliptic_angle == expected_angle:
+        #   expected = (360 - pixel_angle + offset) % 360
+        #   offset = (expected + pixel_angle - 360) % 360
+        #   offset = (pixel_angle + expected_angle) % 360
+        offset = (pixel_angle + expected_angle) % 360
         offsets.append(offset)
 
-    if len(offsets) < 3:
+    if len(offsets) < 8:
         raise ValueError(
-            f"Need at least 3 zodiac labels for calibration, got {len(offsets)}"
+            f"Need at least 8 zodiac labels for calibration, got {len(offsets)}"
         )
 
     # Circular mean for robust offset estimation
@@ -292,20 +293,22 @@ def pixel_angle_to_ecliptic(pixel_angle: float, zodiac_offset: float) -> float:
 def detect_house_boundaries(
     ocr_house_labels: list[dict],
     info: dict,
+    zodiac_offset: float = 0.0,
 ) -> list[float]:
-    """Determine 12 house boundary angles in pixel coordinates.
+    """Determine 12 house boundary angles in ecliptic longitude.
 
     Uses OCR-read house number labels (1-12) to determine where each
-    house cusp falls. Returns pixel angles; caller converts to ecliptic
-    using zodiac_offset.
+    house cusp falls. Pixel angles are converted to ecliptic longitudes
+    via pixel_angle_to_ecliptic using the provided zodiac_offset.
 
     Args:
         ocr_house_labels: List of dicts with text (digit "1"-"12"),
                           center_x, center_y.
         info: Dict from preprocess_image.
+        zodiac_offset: Calibrated offset from calibrate_zodiac_ring.
 
     Returns:
-        List of 12 floats: pixel angle of each house cusp (1-12).
+        List of 12 floats: ecliptic longitude of each house cusp (1-12).
     """
     cx, cy = info["center_x"], info["center_y"]
 
@@ -326,17 +329,18 @@ def detect_house_boundaries(
 
     if len(house_angles) < 8:
         # Not enough labels: assume equal houses starting from 0 (fallback)
-        return [i * 30 for i in range(12)]
-
-    # When house 1 is known, use its position as ASC
-    # and assume equal 30-degree intervals
-    if 1 in house_angles:
+        boundaries_pixel = [i * 30 for i in range(12)]
+    elif 1 in house_angles:
+        # When house 1 is known, use its position as ASC
+        # and assume equal 30-degree intervals
         asc_pixel = house_angles[1]
         boundaries_pixel = [(asc_pixel - i * 30) % 360 for i in range(12)]
-        return boundaries_pixel
+    else:
+        # Fallback: equal from 0
+        boundaries_pixel = [i * 30 for i in range(12)]
 
-    # Fallback: equal from 0
-    return [i * 30 for i in range(12)]
+    # Convert pixel angles to ecliptic longitudes
+    return [pixel_angle_to_ecliptic(b, zodiac_offset) for b in boundaries_pixel]
 
 
 def assign_house(longitude: float, boundaries: list[float]) -> int:

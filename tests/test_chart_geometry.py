@@ -139,8 +139,8 @@ class TestCalibrateZodiacRing:
         # (needs >= 3), but we can test with 3+
         pass
 
-    def test_perfect_four_labels(self):
-        """Four labels at exact positions produce a clean offset."""
+    def test_perfect_eight_labels(self):
+        """Eight labels at exact positions produce a clean offset."""
         import math
         info = {"center_x": 1000, "center_y": 1000, "radius": 800}
         r = 800
@@ -149,61 +149,119 @@ class TestCalibrateZodiacRing:
             rad = math.radians(deg)
             return (1000 + r * math.cos(rad), 1000 + r * math.sin(rad))
 
-        # Aries (羊) expected ecliptic 0° → at pixel 270° (12-o'clock)
-        # Taurus (牛) expected ecliptic 30° → at pixel 240°
-        # Gemini (双) expected ecliptic 60° → at pixel 210°
-        # Cancer (蟹) expected ecliptic 90° → at pixel 180°
+        # Offset formula: offset = (pixel_angle + expected_angle) % 360
+        # Each pair (px, expected): offset = (px + expected) % 360
+        # Aries (羊) expected ecliptic  0° → at pixel 270° → offset 270
+        # Taurus (牛) expected ecliptic 30° → at pixel 240° → offset 270
+        # Gemini (双) expected ecliptic 60° → at pixel 210° → offset 270
+        # Cancer (蟹) expected ecliptic 90° → at pixel 180° → offset 270
+        # Leo   (狮) expected ecliptic 120° → at pixel 150° → offset 270
+        # Virgo (处) expected ecliptic 150° → at pixel 120° → offset 270
+        # Libra (秤) expected ecliptic 180° → at pixel  90° → offset 270
+        # Scorpio (蝎) expected ecliptic 210° → at pixel  60° → offset 270
         aries_x, aries_y = pos(270)
         taurus_x, taurus_y = pos(240)
         gemini_x, gemini_y = pos(210)
         cancer_x, cancer_y = pos(180)
+        leo_x, leo_y = pos(150)
+        virgo_x, virgo_y = pos(120)
+        libra_x, libra_y = pos(90)
+        scorpio_x, scorpio_y = pos(60)
 
         labels = [
             {"text": "羊", "center_x": aries_x, "center_y": aries_y},
             {"text": "牛", "center_x": taurus_x, "center_y": taurus_y},
             {"text": "双", "center_x": gemini_x, "center_y": gemini_y},
             {"text": "蟹", "center_x": cancer_x, "center_y": cancer_y},
+            {"text": "狮", "center_x": leo_x, "center_y": leo_y},
+            {"text": "处", "center_x": virgo_x, "center_y": virgo_y},
+            {"text": "秤", "center_x": libra_x, "center_y": libra_y},
+            {"text": "蝎", "center_x": scorpio_x, "center_y": scorpio_y},
         ]
 
         offset = calibrate_zodiac_ring(labels, info)
-        # Offsets: 270-0=270, 240-30=210, 210-60=150, 180-90=90
-        # Circular mean: sin sum=0, cos sum=-1.732, atan2(0,-1.732)=180°
-        assert offset == pytest.approx(180.0, abs=1.0)
+        # All 8 labels give offset = (px + expected) % 360 = 270
+        # Circular mean of 8 identical 270° values = 270°
+        assert offset == pytest.approx(270.0, abs=1.0)
+
+    def test_integration_roundtrip(self):
+        """Verify that calibrated offset correctly maps pixel → ecliptic."""
+        import math
+        info = {"center_x": 1000, "center_y": 1000, "radius": 800}
+        r = 800
+
+        def pos(deg):
+            rad = math.radians(deg)
+            return (1000 + r * math.cos(rad), 1000 + r * math.sin(rad))
+
+        # Place 8 labels at known pixel → ecliptic mappings
+        labels = []
+        expected_mappings = [
+            ("羊", 270, 0),
+            ("牛", 240, 30),
+            ("双", 210, 60),
+            ("蟹", 180, 90),
+            ("狮", 150, 120),
+            ("处", 120, 150),
+            ("秤", 90, 180),
+            ("蝎", 60, 210),
+        ]
+        for text, px_deg, _ in expected_mappings:
+            x, y = pos(px_deg)
+            labels.append({"text": text, "center_x": x, "center_y": y})
+
+        offset = calibrate_zodiac_ring(labels, info)
+        assert offset == pytest.approx(270.0, abs=1.0)
+
+        # Verify round-trip: each label's pixel angle maps to the
+        # expected ecliptic longitude via the calibrated offset
+        for _, px_deg, expected_ecl in expected_mappings:
+            ecl = pixel_angle_to_ecliptic(px_deg, offset)
+            assert ecl == pytest.approx(expected_ecl, abs=1.0), (
+                f"pixel {px_deg}° + offset {offset}° → ecl {ecl}°, "
+                f"expected {expected_ecl}°"
+            )
 
     def test_insufficient_labels_raises(self):
-        """Fewer than 3 labels should raise ValueError."""
+        """Fewer than 8 labels should raise ValueError."""
         info = {"center_x": 1000, "center_y": 1000, "radius": 800}
+        # 7 valid labels — one short of the 8-label minimum
         labels = [
             {"text": "羊", "center_x": 1000, "center_y": 1800},
             {"text": "牛", "center_x": 500, "center_y": 134},
+            {"text": "双", "center_x": 293, "center_y": 500},
+            {"text": "蟹", "center_x": 500, "center_y": 1868},
+            {"text": "狮", "center_x": 1708, "center_y": 500},
+            {"text": "处", "center_x": 800, "center_y": 1868},
+            {"text": "秤", "center_x": 1200, "center_y": 1868},
         ]
-        with pytest.raises(ValueError, match="at least 3"):
+        with pytest.raises(ValueError, match="at least 8"):
             calibrate_zodiac_ring(labels, info)
 
     def test_unknown_text_skipped(self):
         """Labels with unrecognized zodiac text are silently skipped."""
+        import math
         info = {"center_x": 1000, "center_y": 1000, "radius": 800}
-        labels = [
-            {"text": "羊", "center_x": 1000, "center_y": 200},    # Aries at 270°
-            {"text": "garbage", "center_x": 700, "center_y": 1000},
-            {"text": "牛", "center_x": 500, "center_y": 134},    # Taurus at 240°
-            {"text": "双", "center_x": 293, "center_y": 500},    # Gemini at 210°
+        r = 800
+
+        def pos(deg):
+            rad = math.radians(deg)
+            return (1000 + r * math.cos(rad), 1000 + r * math.sin(rad))
+
+        # 8 valid labels at known positions + 1 garbage label
+        px_expected = [
+            ("羊", 270, 0), ("牛", 240, 30), ("双", 210, 60), ("蟹", 180, 90),
+            ("狮", 150, 120), ("处", 120, 150), ("秤", 90, 180), ("蝎", 60, 210),
         ]
+        labels = []
+        for text, px_deg, _ in px_expected:
+            x, y = pos(px_deg)
+            labels.append({"text": text, "center_x": x, "center_y": y})
+        labels.append({"text": "garbage", "center_x": 700, "center_y": 1000})
+
         offset = calibrate_zodiac_ring(labels, info)
-        # Should work with 3 valid labels
-        assert isinstance(offset, float)
-        # Same as 4-label test but without Cancer
-        # Angles: 270, 240, 210
-        # sin: -1, -0.866, -0.5 → sum ≈ -2.366
-        # cos: 0, -0.866, -0.866 → sum ≈ -1.732
-        # atan2(-2.366, -1.732) ≈ 233.8°... let me recompute
-        # Actually: sin_sum = sin(270°) + sin(240°) + sin(210°)
-        # = -1 + (-0.866) + (-0.5) = -2.366
-        # cos_sum = cos(270°) + cos(240°) + cos(210°)
-        # = 0 + (-0.5) + (-0.866) = -1.366
-        # atan2(-2.366, -1.366) ≈ -120° or 240°
-        # Let's just check it's a valid offset in [0, 360)
-        assert 0 <= offset < 360
+        # 8 valid labels all give offset=270; garbage skipped
+        assert offset == pytest.approx(270.0, abs=1.0)
 
     def test_labels_with_x_y_keys(self):
         """Labels can use 'x'/'y' keys instead of 'center_x'/'center_y'."""
@@ -215,26 +273,25 @@ class TestCalibrateZodiacRing:
             rad = math.radians(deg)
             return (1000 + r * math.cos(rad), 1000 + r * math.sin(rad))
 
-        aries_x, aries_y = pos(270)
-        taurus_x, taurus_y = pos(240)
-        gemini_x, gemini_y = pos(210)
-        cancer_x, cancer_y = pos(180)
-
-        labels = [
-            {"text": "羊", "x": aries_x, "y": aries_y},
-            {"text": "牛", "x": taurus_x, "y": taurus_y},
-            {"text": "双", "x": gemini_x, "y": gemini_y},
-            {"text": "蟹", "x": cancer_x, "y": cancer_y},
+        px_expected = [
+            ("羊", 270, 0), ("牛", 240, 30), ("双", 210, 60), ("蟹", 180, 90),
+            ("狮", 150, 120), ("处", 120, 150), ("秤", 90, 180), ("蝎", 60, 210),
         ]
+        labels = []
+        for text, px_deg, _ in px_expected:
+            x, y = pos(px_deg)
+            labels.append({"text": text, "x": x, "y": y})
+
         offset = calibrate_zodiac_ring(labels, info)
-        assert offset == pytest.approx(180.0, abs=1.0)
+        # All 8 labels give offset = (px + expected) % 360 = 270
+        assert offset == pytest.approx(270.0, abs=1.0)
 
 
 class TestDetectHouseBoundaries:
     """detect_house_boundaries: determine house cusp positions."""
 
     def test_exactly_12_equal_labels(self):
-        """All 12 house labels placed at 30° intervals."""
+        """All 12 house labels placed at 30° intervals (now returns ecliptic)."""
         info = {"center_x": 1000, "center_y": 1000, "radius": 800}
         # Place labels at 30° pixel angle intervals starting from 15°
         labels = []
@@ -244,22 +301,26 @@ class TestDetectHouseBoundaries:
             ly = 1000 + 600 * math.sin(angle_rad)
             labels.append({"text": str(h), "center_x": lx, "center_y": ly})
 
-        boundaries = detect_house_boundaries(labels, info)
+        boundaries = detect_house_boundaries(labels, info, zodiac_offset=0.0)
         assert len(boundaries) == 12
         assert all(0 <= b < 360 for b in boundaries)
 
     def test_fallback_with_few_labels(self):
-        """Less than 8 labels → fallback to equal houses from 0°."""
+        """Less than 8 labels → fallback to equal houses from 0° (ecliptic)."""
         info = {"center_x": 1000, "center_y": 1000, "radius": 800}
         labels = [
             {"text": "1", "center_x": 1600, "center_y": 1000},
             {"text": "7", "center_x": 400, "center_y": 1000},
         ]
-        boundaries = detect_house_boundaries(labels, info)
-        assert boundaries == [i * 30 for i in range(12)]
+        boundaries = detect_house_boundaries(labels, info, zodiac_offset=0.0)
+        # Fallback pixel angles [0, 30, 60, ...] converted to ecliptic:
+        # pixel_angle_to_ecliptic(i*30, 0) = (360 - i*30) % 360
+        expected = [(360 - i * 30) % 360 for i in range(12)]
+        # = [0, 330, 300, 270, 240, 210, 180, 150, 120, 90, 60, 30]
+        assert boundaries == expected
 
     def test_house_1_label_sets_asc(self):
-        """When house 1 is known, boundaries start from its pixel angle."""
+        """When house 1 is known, boundaries start from its ecliptic longitude."""
         info = {"center_x": 1000, "center_y": 1000, "radius": 800}
         # Place house 1 at pixel 45°
         lx = 1000 + 600 * math.cos(math.radians(45))
@@ -274,10 +335,10 @@ class TestDetectHouseBoundaries:
             {"text": "7", "center_x": lx + 300, "center_y": ly - 300},
             {"text": "8", "center_x": lx + 500, "center_y": ly - 100},
         ]
-        boundaries = detect_house_boundaries(labels, info)
+        boundaries = detect_house_boundaries(labels, info, zodiac_offset=0.0)
         assert len(boundaries) == 12
-        # First boundary should be near pixel 45°
-        assert boundaries[0] == pytest.approx(45.0, abs=5.0)
+        # House 1 at pixel 45° → ecliptic = (360 - 45 + 0) % 360 = 315°
+        assert boundaries[0] == pytest.approx(315.0, abs=5.0)
 
     def test_invalid_house_numbers_ignored(self):
         """Labels with non-numeric text or out-of-range numbers are skipped."""
@@ -289,6 +350,7 @@ class TestDetectHouseBoundaries:
             {"text": "1", "center_x": 1600, "center_y": 1000},
             {"text": "7", "center_x": 400, "center_y": 1000},
         ]
-        # Only 2 valid house labels → fallback
-        boundaries = detect_house_boundaries(labels, info)
-        assert boundaries == [i * 30 for i in range(12)]
+        # Only 2 valid house labels → fallback (now ecliptic)
+        boundaries = detect_house_boundaries(labels, info, zodiac_offset=0.0)
+        expected = [(360 - i * 30) % 360 for i in range(12)]
+        assert boundaries == expected
