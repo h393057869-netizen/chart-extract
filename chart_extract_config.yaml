@@ -31,13 +31,13 @@ planet_dots:
 
 label_zones:
   planet:
-    inner_ratio: 0.30   # min distance from center / radius
-    outer_ratio: 0.48   # max distance from center / radius
+    inner_ratio: 0.65   # min distance from center / radius
+    outer_ratio: 0.80   # max distance from center / radius
   house:
-    inner_ratio: 0.50
-    outer_ratio: 0.78
+    inner_ratio: 0.80
+    outer_ratio: 0.92
   zodiac:
-    inner_ratio: 0.82
+    inner_ratio: 0.92
     outer_ratio: 0.98
 
 label_dot_matching:

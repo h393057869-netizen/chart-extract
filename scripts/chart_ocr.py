@@ -77,6 +77,34 @@ def extract_labels_paddleocr(img: np.ndarray) -> list[dict]:
     return labels
 
 
+def route_by_confidence(labels, info):
+    """Assign a confidence tier to each classified label.
+
+    Tiers:
+      - ≥0.9 → status="adopted"
+      - 0.6–0.9 → status="verify"
+      - <0.6  → status="vlm_fallback"
+
+    Args:
+        labels: List of classified label dicts (must have "confidence").
+        info: Dict from preprocess_image (reserved for future use).
+
+    Returns:
+        The same list with a "status" key added to each label dict.
+        Callers should collect labels whose status is "vlm_fallback" and
+        pass them to vlm_fallback_missing().
+    """
+    for label in labels:
+        conf = label.get("confidence", 0)
+        if conf >= 0.9:
+            label["status"] = "adopted"
+        elif conf >= 0.6:
+            label["status"] = "verify"
+        else:
+            label["status"] = "vlm_fallback"
+    return labels
+
+
 def filter_and_classify_labels(
     raw_labels: list[dict],
     info: dict,
@@ -84,21 +112,27 @@ def filter_and_classify_labels(
     """Filter raw OCR results and classify into planet/zodiac/house labels.
 
     Uses radial distance from chart center to determine label type:
-    - Planet zone: 0.30R - 0.48R
-    - House zone:  0.50R - 0.78R
-    - Zodiac zone: 0.82R - 0.98R
+    - Planet zone: 0.65R - 0.80R
+    - House zone:  0.80R - 0.92R
+    - Zodiac zone: 0.92R - 0.98R
 
     Also filters out UI text outside any chart zone.
 
+    .. warning::
+       This function MUTATES each label dict in ``raw_labels``: it adds
+       ``pixel_angle``, ``radial_ratio``, and ``status`` fields in-place.
+       Pass copies if the caller needs the original dicts unchanged.
+
     Args:
-        raw_labels: List from extract_labels_paddleocr.
+        raw_labels: List from extract_labels_paddleocr (mutated in-place).
         info: Dict from preprocess_image.
 
     Returns:
         {
-            "planets": [{text, confidence, center_x, center_y, pixel_angle}, ...],
-            "zodiac":  [{text, confidence, center_x, center_y, pixel_angle}, ...],
-            "houses":  [{text, confidence, center_x, center_y, pixel_angle}, ...],
+            "planets": [{text, confidence, center_x, center_y, pixel_angle,
+                         radial_ratio, status}, ...],
+            "zodiac":  [{...}, ...],
+            "houses":  [{...}, ...],
             "ignored": [{text, reason}, ...]
         }
     """
@@ -154,39 +188,45 @@ def filter_and_classify_labels(
     for key in ["planets", "zodiac", "houses"]:
         classified[key].sort(key=lambda l: l.get("pixel_angle", 0))
 
+    # Apply confidence-tier routing to each classified category
+    for key in ["planets", "zodiac", "houses"]:
+        route_by_confidence(classified[key], info)
+
     return classified
 
 
-def vlm_fallback_label(
-    img: np.ndarray,
-    info: dict,
-    label_type: str,
-    expected_position: dict,
-) -> dict | None:
-    """Use Claude Vision to read a single label at an expected position.
+def vlm_fallback_missing(img, missing: list, info) -> list[dict]:
+    """Use Claude Vision to read labels at a batch of missing positions.
+
+    Accepts a list of positions where PaddleOCR confidence was insufficient
+    and returns a list of results (one per position, or fewer on failure).
 
     This is a STUB that logs the fallback request. Real implementation
     requires a Claude API key and the anthropic SDK. Hook this up when
     PaddleOCR confidence is insufficient.
 
     Args:
-        img: Normalized chart image.
+        img: Normalized chart image (BGR numpy array).
+        missing: List of dicts, each with:
+            - label_type: "planet", "zodiac", or "house"
+            - pixel_angle: expected angular position in degrees
+            - radial_ratio: expected radial distance / radius
         info: Dict from preprocess_image.
-        label_type: "planet", "zodiac", or "house".
-        expected_position: {pixel_angle, radial_ratio} where the label
-                          should be.
 
     Returns:
-        Dict with {text, confidence, method: "vlm"} or None if failed.
+        List of dicts [{text, confidence, method: "vlm"}, ...].
+        Positions that could not be read are omitted from the list.
     """
     import warnings
 
+    if not missing:
+        return []
+
     warnings.warn(
-        f"VLM fallback requested for {label_type} at "
-        f"angle={expected_position.get('pixel_angle', '?')}deg. "
-        "VLM integration requires API key setup. Returning None."
+        f"VLM fallback requested for {len(missing)} missing label(s). "
+        "VLM integration requires API key setup. Returning []."
     )
-    return None
+    return []
 
     # --- Real implementation (requires anthropic SDK) ---
     #
