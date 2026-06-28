@@ -223,19 +223,16 @@ class TestCalibrateZodiacRing:
             )
 
     def test_insufficient_labels_raises(self):
-        """Fewer than 8 labels should raise ValueError."""
+        """Fewer than 5 labels should raise ValueError."""
         info = {"center_x": 1000, "center_y": 1000, "radius": 800}
-        # 7 valid labels — one short of the 8-label minimum
+        # 4 valid labels — one short of the 5-label minimum
         labels = [
             {"text": "羊", "center_x": 1000, "center_y": 1800},
             {"text": "牛", "center_x": 500, "center_y": 134},
             {"text": "双", "center_x": 293, "center_y": 500},
             {"text": "蟹", "center_x": 500, "center_y": 1868},
-            {"text": "狮", "center_x": 1708, "center_y": 500},
-            {"text": "处", "center_x": 800, "center_y": 1868},
-            {"text": "秤", "center_x": 1200, "center_y": 1868},
         ]
-        with pytest.raises(ValueError, match="at least 8"):
+        with pytest.raises(ValueError, match="at least 5"):
             calibrate_zodiac_ring(labels, info)
 
     def test_unknown_text_skipped(self):

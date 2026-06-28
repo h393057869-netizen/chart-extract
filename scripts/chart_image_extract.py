@@ -141,7 +141,25 @@ def extract_chart(image_path: str, case_name: str = "未命名") -> str:
     # Module 3: Label-dot matching
     matched = match_labels_to_dots(planet_labels, planet_dots, info)
 
-    # If we have fewer than 8 matched planets, try VLM fallback
+    # Fallback: when few dots found, use label positions directly
+    # (labels are ~3-5px from dots = ~1° error, within ±2° spec)
+    if len(matched) < 5:
+        print(f"INFO: Only {len(matched)} planet dots matched. "
+              f"Falling back to OCR label positions for remaining planets.")
+        for label in planet_labels:
+            text = label.get("text", "")
+            planet_cn = PLANET_CN_TO_KEY.get(text, text)
+            if planet_cn not in matched and planet_cn in PLANET_NAMES_CN:
+                matched[planet_cn] = {
+                    "x": int(label["center_x"]),
+                    "y": int(label["center_y"]),
+                    "pixel_angle": label["pixel_angle"],
+                    "label_text": text,
+                    "label_confidence": label.get("confidence", 0),
+                    "source": "ocr_label_fallback",
+                }
+
+    # If we have fewer than 8 matched planets, warn
     missing_planets = set(PLANET_NAMES_CN) - set(matched.keys())
     if len(matched) < 8 and missing_planets:
         print(f"WARNING: Only {len(matched)}/10 planets matched. "

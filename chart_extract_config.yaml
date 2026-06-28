@@ -10,7 +10,7 @@ preprocessing:
     param2: 80
     min_radius: 300
     max_radius: 1200
-    center_max_deviation: 0.4  # max fraction of image size from center
+    center_max_deviation: 0.15  # max fraction of image size from center
   crop_margin: 1.2  # diameter multiplier
 
 planet_dots:
@@ -31,14 +31,14 @@ planet_dots:
 
 label_zones:
   planet:
-    inner_ratio: 0.65   # min distance from center / radius
+    inner_ratio: 0.64   # min distance from center / radius
     outer_ratio: 0.80   # max distance from center / radius
   house:
-    inner_ratio: 0.80
-    outer_ratio: 0.92
+    inner_ratio: 0.78
+    outer_ratio: 0.96
   zodiac:
-    inner_ratio: 0.92
-    outer_ratio: 0.98
+    inner_ratio: 0.95
+    outer_ratio: 1.18   # zodiac labels sit on/outside the chart circle
 
 label_dot_matching:
   max_distance: 40      # px, label to its dot

@@ -105,6 +105,47 @@ def route_by_confidence(labels, info):
     return labels
 
 
+def _split_merged_labels(raw_labels: list[dict]) -> list[dict]:
+    """Split multi-character labels where each char is a valid planet/zodiac symbol.
+
+    PaddleOCR sometimes merges adjacent single-char labels (e.g. "顶冥", "火土").
+    When each character is independently valid, create separate label entries
+    with approximate positions derived from the bbox split.
+    """
+    valid_planet_chars = set("日月水金火木土天海冥升降顶底北交")
+    valid_zodiac_chars = set("羊牛双蟹狮处秤蝎射摩瓶鱼")
+    valid_all = valid_planet_chars | valid_zodiac_chars
+
+    expanded = []
+    for label in raw_labels:
+        text = label.get("text", "")
+        if len(text) <= 1:
+            expanded.append(label)
+            continue
+
+        # Check if all chars are valid astro symbols
+        if not all(c in valid_all for c in text):
+            expanded.append(label)
+            continue
+
+        # Split: duplicate the label for each char, adjusting x position
+        bbox = label.get("bbox", None)
+        n = len(text)
+        for i, ch in enumerate(text):
+            sub = dict(label)
+            sub["text"] = ch
+            # Estimate x position for this character
+            if bbox is not None and hasattr(bbox, '__len__') and len(bbox) >= 4:
+                # Distribute characters evenly across bbox width
+                xs = [p[0] for p in bbox]
+                x_min, x_max = min(xs), max(xs)
+                char_width = (x_max - x_min) / n
+                sub["center_x"] = round(x_min + char_width * (i + 0.5), 1)
+            expanded.append(sub)
+
+    return expanded
+
+
 def filter_and_classify_labels(
     raw_labels: list[dict],
     info: dict,
@@ -112,9 +153,9 @@ def filter_and_classify_labels(
     """Filter raw OCR results and classify into planet/zodiac/house labels.
 
     Uses radial distance from chart center to determine label type:
-    - Planet zone: 0.65R - 0.80R
-    - House zone:  0.80R - 0.92R
-    - Zodiac zone: 0.92R - 0.98R
+    - Planet zone: 0.64R - 0.80R
+    - House zone:  0.78R - 0.96R
+    - Zodiac zone: 0.95R - 1.18R
 
     Also filters out UI text outside any chart zone.
 
@@ -143,7 +184,10 @@ def filter_and_classify_labels(
     zones = cfg["label_zones"]
     classified = {"planets": [], "zodiac": [], "houses": [], "ignored": []}
 
-    for label in raw_labels:
+    # Split OCR-merged labels before classification
+    labels = _split_merged_labels(raw_labels)
+
+    for label in labels:
         lx, ly = label["center_x"], label["center_y"]
         dist = math.sqrt((lx - cx) ** 2 + (ly - cy) ** 2)
         ratio = dist / R if R > 0 else 0

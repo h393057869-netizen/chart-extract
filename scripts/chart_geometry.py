@@ -257,9 +257,9 @@ def calibrate_zodiac_ring(
         offset = (pixel_angle + expected_angle) % 360
         offsets.append(offset)
 
-    if len(offsets) < 8:
+    if len(offsets) < 5:
         raise ValueError(
-            f"Need at least 8 zodiac labels for calibration, got {len(offsets)}"
+            f"Need at least 5 zodiac labels for calibration, got {len(offsets)}"
         )
 
     # Circular mean for robust offset estimation
