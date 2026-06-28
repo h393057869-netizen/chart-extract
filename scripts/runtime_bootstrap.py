@@ -3,8 +3,8 @@
 
 Ensures an isolated .runtime/ venv exists with opencv-python, paddleocr,
 and any additional dependencies. If the current interpreter already has
-them, returns immediately. Otherwise bootstraps via uv and re-execs
-inside the venv.
+them, returns immediately. Otherwise bootstraps via uv and returns
+the venv python path.
 
 Minimally adapted from zx-calc-benming/scripts/runtime_bootstrap.py.
 """
@@ -12,7 +12,6 @@ Minimally adapted from zx-calc-benming/scripts/runtime_bootstrap.py.
 import os
 import subprocess
 import sys
-import venv
 
 
 RUNTIME_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".runtime")
@@ -24,10 +23,6 @@ RUNTIME_PACKAGES = (
     "paddleocr>=3.7",
     "numpy>=2.0",
     "pyyaml>=6.0",
-)
-# Alternative lightweight OCR when PaddleOCR is too heavy
-OPTIONAL_PACKAGES = (
-    "easyocr>=1.7",
 )
 
 
