@@ -1,0 +1,91 @@
+# chart-extract calibration config for 测测 App
+# All values in pixels at normalized 2000×2000 resolution
+
+image:
+  target_size: 2000
+
+preprocessing:
+  hough:
+    param1: 100
+    param2: 30
+    min_radius: 300
+    max_radius: 1200
+  crop_margin: 1.2  # diameter multiplier
+
+planet_dots:
+  min_radius: 6
+  max_radius: 18
+  # HSV ranges for planet marker dot colors
+  hsv_ranges:
+    - [0, 50, 50, 180, 255, 255]    # red-orange
+    - [30, 50, 50, 90, 255, 255]    # yellow-green
+    - [90, 50, 50, 150, 255, 255]   # green-cyan
+    - [100, 50, 50, 140, 255, 255]  # blue
+    - [140, 50, 50, 170, 255, 255]  # purple
+
+label_zones:
+  planet:
+    inner_ratio: 0.30   # min distance from center / radius
+    outer_ratio: 0.48   # max distance from center / radius
+  house:
+    inner_ratio: 0.50
+    outer_ratio: 0.78
+  zodiac:
+    inner_ratio: 0.82
+    outer_ratio: 0.98
+
+label_dot_matching:
+  max_distance: 40      # px, label to its dot
+  preferred_quadrant: "upper_right"  # label is usually upper-right of dot
+
+ocr:
+  paddleocr:
+    lang: "ch"
+    use_gpu: false
+  confidence:
+    adopt_threshold: 0.9
+    verify_threshold: 0.6
+  fallback:
+    crop_size: 100      # px square region sent to VLM
+
+aspects:
+  # Matches zx-calc-benming ACTIVE_ASPECTS exactly
+  definitions:
+    - ["合", "conjunction", 0, 8]
+    - ["冲", "opposition", 180, 8]
+    - ["拱", "trine", 120, 8]
+    - ["刑", "square", 90, 8]
+    - ["六合", "sextile", 60, 5]
+    - ["梅花", "quincunx", 150, 3]
+    - ["半合", "semi-sextile", 30, 2]
+    - ["半刑", "semi-square", 45, 2]
+    - ["八分之三刑", "sesquiquadrate", 135, 2]
+    - ["五分", "quintile", 72, 2]
+    - ["双五分", "biquintile", 144, 2]
+  filter_names:
+    - '"太阳" - "月亮" - "水星" - "金星" - "火星"'
+    - '"木星" - "土星" - "天王星" - "海王星" - "冥王星"'
+    - '"上升" - "北交点"'
+
+zodiac:
+  names_cn: ["白羊", "金牛", "双子", "巨蟹", "狮子", "处女",
+             "天秤", "天蝎", "射手", "摩羯", "水瓶", "双鱼"]
+  # Short forms used on 测测 outer ring
+  short_cn: ["羊", "牛", "双", "蟹", "狮", "处",
+             "秤", "蝎", "射", "摩", "瓶", "鱼"]
+
+planet_names:
+  cn_to_key:
+    日: "太阳"
+    月: "月亮"
+    水: "水星"
+    金: "金星"
+    火: "火星"
+    木: "木星"
+    土: "土星"
+    天: "天王星"
+    海: "海王星"
+    冥: "冥王星"
+    升: "上升"
+
+house_system: "Placidus"  # assumed; 测测 defaults to Placidus

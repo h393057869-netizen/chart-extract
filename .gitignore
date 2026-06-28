@@ -1,0 +1,19 @@
+# Runtime venv (created by scripts/runtime_bootstrap.py)
+.runtime/
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
